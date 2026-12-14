@@ -7,7 +7,7 @@ const sh = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j =
 const p1 = a => a[Math.random() * a.length | 0];
 const NAMES = ['Bureau', 'Salle de bain', 'Cuisine', 'Séjour', 'Chambre', 'Salle de jeu'];
 // [minutes de fouille, joueurs requis] ; null = pièce condamnée
-const R56 = [[10, 2], [10, 3], [10, 3], [5, 2], [5, 3], [5, 4]], R78 = [[10, 3], [10, 3], [10, 5], [5, 4], [5, 4], [5, 5]], R910 = [[10, 3], [10, 4], [10, 5], [5, 4], [5, 4], [5, 5]];
+const R56 = [[10, 2], [10, 3], [10, 3], [5, 2], [5, 3], [5, 4]], R78 = [[10, 3], [10, 3], [10, 5], [5, 4], [5, 4], [5, 5]], R910 = [[10, 3], [10, 4], [10, 4], [5, 4], [5, 4], [5, 5]];
 const ROLES = { 4: [2, 1], 5: [3, 1], 6: [3, 2], 7: [4, 2], 8: [5, 2], 9: [5, 3], 10: [6, 3] }; // [amis, complices] (+1 Drama Queen)
 const cfg = n => ({ keys: n === 4 ? 3 : 4, time: n === 4 ? 45 : 60, rooms: n === 4 ? [[5, 2], [5, 2], [5, 3], [5, 3], [5, 3], null] : n <= 6 ? R56 : n <= 8 ? R78 : R910 });
 
@@ -61,6 +61,7 @@ function act(b) {
       g.P.forEach((q, i) => { q.r = r[i]; q.alive = true; q.msg = null; q.mates = []; });
       const cs = g.P.filter(q => q.r === 'complice');
       if (cs.length > 1) cs.forEach((q, i) => q.mates = [cs[(i + 1) % cs.length].name]);
+      const ns = sh([1, 2, 3]); g.callAt = Math.random() < .5 ? ns[0] : null; g.elimAt = Math.random() < .5 ? ns[1] : null; // événements aléatoires : parfois aucun, parfois un, parfois les deux
       g.C = cfg(n); g.time = g.C.time; g.keys = 0; g.fouilles = 0; g.rs = g.C.rooms.map(() => ({ done: false }));
       Object.assign(g, { leader: p1(g.P).id, blocked: null, team: [], room: null, lastVotes: null, res: null, ev_txt: null, win: null, over: null, final: false, pendEl: false, note: null, ev: {}, fv: {}, champ: null, why: null });
       g.phase = 'pick'; break;
@@ -95,12 +96,12 @@ function act(b) {
       if (g.time < 0) g.over = 'Le temps est écoulé avant la fin de la fouille.';
       else if (g.keys >= g.C.keys) g.final = true;
       else if (!avail(g).length) g.over = 'Il n’y a plus de pièce à fouiller.';
-      else if (g.fouilles === 2) { // Appel de Casey
+      else if (g.fouilles === g.callAt) { // Appel de Casey
         const t = p1(alive(g)), cs = g.P.filter(q => q.r === 'complice' && q.alive);
         g.ev_txt = 'Casey a réussi à appeler ' + t.name + ' en privé…';
         if (t.r === 'complice') { const f = p1(alive(g).filter(q => q.r !== 'complice' && q.id !== t.id)); t.msg = f ? 'Le tueur te souffle : « Accuse ' + f.name + '. Personne ne te soupçonnera. »' : 'Le tueur ricane : « Raconte ce que tu veux. »'; }
         else { const k = sh(cs).slice(0, 1 + (Math.random() < .5 && cs.length > 1 ? 1 : 0)); t.msg = k.length ? 'Casey chuchote : « Méfie-toi de ' + k.map(q => q.name).join(' et de ') + '… »' : 'Casey chuchote : « Je n’ai rien appris. »'; }
-      } else if (g.fouilles === 3) g.pendEl = true;
+      } else if (g.fouilles === g.elimAt) g.pendEl = true;
       g.phase = 'res'; break;
     }
     case 'next': {
@@ -116,9 +117,10 @@ function act(b) {
       if (g.phase !== 'elim' || !live || me in g.ev) return { err: 'Vote impossible.' };
       const t = g.P.find(q => q.id === b.t && q.alive && q.id !== me); if (!t) return { err: 'Cible invalide.' };
       g.ev[me] = t.id; if (!alive(g).every(q => q.id in g.ev)) break;
-      const k = tally(g.ev), v = k && g.P.find(q => q.id === k);
+      const cnt = {}; Object.values(g.ev).forEach(t => cnt[t] = (cnt[t] || 0) + 1);
+      const k = Object.keys(cnt).find(t => cnt[t] * 2 > alive(g).length), v = k && g.P.find(q => q.id === k); // majorité absolue
       if (v) { v.alive = false; if (g.leader === v.id) nextLeader(g); if (g.blocked === v.id) g.blocked = null; }
-      g.res = v ? { t: v.name + ' est éliminé(e)', b: 'Une fin tragique… Il ou elle ne parlera plus et ne révélera pas son rôle avant la fin.' } : { t: 'Égalité', b: 'Personne n’est éliminé. La partie continue.' };
+      g.res = v ? { t: v.name + ' est éliminé(e)', b: 'Une fin tragique… Il ou elle ne parlera plus et ne révélera pas son rôle avant la fin.' } : { t: 'Pas de majorité', b: 'Personne n’est éliminé. La partie continue.' };
       g.ev_txt = null; g.phase = 'res'; break;
     }
     case 'final': {
