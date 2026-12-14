@@ -6,26 +6,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Lora:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#e6d9bc;--fg:#1f1813;--card:#f1e7d0;--acc:#a8301d;--mut:#6b5c4a;--line:#b9a885;--ok:#2f6b3a}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#16110e;--fg:#eadfc4;--card:#211a15;--acc:#d4452c;--mut:#a39378;--line:#3b3027;--ok:#6fb27c}}
+:root{--bg:#e6d9bc;--fg:#1f1813;--card:#f1e7d0;--acc:#a8301d;--mut:#6b5c4a;--line:#b9a885;--ok:#2f6b3a;--warn:#9a6b00}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#16110e;--fg:#eadfc4;--card:#211a15;--acc:#d4452c;--mut:#a39378;--line:#3b3027;--ok:#6fb27c;--warn:#e0a93a}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 Lora,Georgia,serif;min-height:100vh}
-main{max-width:520px;margin:0 auto;padding:20px 18px 40px}
+main{max-width:540px;margin:0 auto;padding:20px 18px 40px}
 h1,h2,.t{font-family:"Special Elite","Courier New",monospace;font-weight:400}
 h1{font-size:2.6rem;line-height:1;margin:.3em 0 .2em;color:var(--acc)}h2{font-size:1.5rem;margin:.2em 0 .5em}
-.sub,.mut{color:var(--mut)}
-.card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);padding:16px 18px;margin:14px 0;border-radius:4px}
+.sub,.mut{color:var(--mut)}.sm{font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);padding:14px 16px;margin:12px 0;border-radius:4px}
 .row{display:flex;gap:10px;align-items:center;justify-content:space-between}
-button{font:inherit;font-family:"Special Elite","Courier New",monospace;border:2px solid var(--fg);background:transparent;color:var(--fg);padding:10px 16px;border-radius:4px;cursor:pointer}
+button{font:inherit;font-family:"Special Elite","Courier New",monospace;border:2px solid var(--fg);background:transparent;color:var(--fg);padding:10px 14px;border-radius:4px;cursor:pointer;text-align:left}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-button.pri{background:var(--acc);border-color:var(--acc);color:#fff;width:100%;padding:14px;font-size:1.1rem;margin-top:8px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;width:100%;padding:14px;font-size:1.1rem;margin-top:8px;text-align:center}
 button:disabled{opacity:.35;cursor:not-allowed}button.on{background:var(--fg);color:var(--bg)}
 input{font:inherit;width:100%;padding:10px;margin:4px 0;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px}
-.hud{display:flex;justify-content:space-between;font-size:1.3rem;border-bottom:1px dashed var(--line);padding-bottom:8px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.big{font-family:"Special Elite",monospace;font-size:1.9rem;color:var(--acc);margin:.2em 0}
-.code{letter-spacing:.3em;font-size:2.6rem}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--acc);color:#fff;padding:10px 16px;border-radius:4px;display:none}
+.hud{display:flex;justify-content:space-between;align-items:center;font-size:1.25rem;border-bottom:1px dashed var(--line);padding-bottom:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.one{display:grid;gap:8px}
+.big{font-family:"Special Elite",monospace;font-size:1.9rem;color:var(--acc);margin:.2em 0}.code{letter-spacing:.3em;font-size:2.6rem}
+.drama{color:var(--warn)}.dead{opacity:.5;text-decoration:line-through}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--acc);color:#fff;padding:10px 16px;border-radius:4px;display:none;max-width:90%}
 </style>
 </head>
 <body>
@@ -34,59 +34,79 @@ input{font:inherit;width:100%;padding:10px;margin:4px 0;background:var(--bg);col
 <script>
 const $a=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S=null,code='',tok='',es=null,sel=[],showRole=false,name='',joinCode=new URLSearchParams(location.search).get('c')||'';
+let S=null,code='',tok='',es=null,sel=[],selRoom=null,showRole=false,name='',joinCode=new URLSearchParams(location.search).get('c')||'';
 const store={get(){try{return JSON.parse(sessionStorage.getItem('mp')||'null')}catch(e){return null}},set(v){try{v?sessionStorage.setItem('mp',JSON.stringify(v)):sessionStorage.removeItem('mp')}catch(e){}}};
-function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3000)}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3500)}
 async function api(b){try{const r=await fetch('/api',{method:'POST',body:JSON.stringify({code,tok,...b})});const j=await r.json();if(j.err)toast(j.err);return j}catch(e){toast('Connexion perdue.');return{}}}
 function connect(){
  if(es)es.close();
  es=new EventSource(`/events?code=${encodeURIComponent(code)}&tok=${encodeURIComponent(tok)}`);
- es.onmessage=e=>{const n=JSON.parse(e.data);if(!S||S.phase!==n.phase){sel=[];}S=n;render()};
+ es.onmessage=e=>{const n=JSON.parse(e.data);if(!S||S.phase!==n.phase){sel=[];selRoom=null}S=n;render()};
  es.onerror=()=>{if(es.readyState===2){store.set(null);S=null;render()}};
 }
 async function enter(a){
  name=document.getElementById('nm').value;
- const c=a==='join'?document.getElementById('cd').value:'';
- const j=await api({a,name,code:c});
+ const j=await api({a,name,code:a==='join'?document.getElementById('cd').value:''});
  if(j.tok){code=j.code;tok=j.tok;store.set({code,tok});history.replaceState(null,'','?c='+code);connect()}
 }
 const nm=id=>{const p=S.players.find(q=>q.id===id);return p?esc(p.name):'?'};
-const hud=()=>`<div class="hud"><span aria-label="Clés">🗝️ ${'●'.repeat(S.keys)+'○'.repeat(4-S.keys)}</span><span aria-label="Échecs">💀 ${'●'.repeat(S.fails)+'○'.repeat(3-S.fails)}</span></div>`;
-const roleCard=()=>`<div class="card"><div class="row"><span class="t">Ton rôle</span><button onclick="showRole=!showRole;render()">${showRole?'Cacher':'Voir'}</button></div>${showRole?`<p class="big">${S.t?'Complice du tueur':'Survivant'}</p><p>${S.t?'Fais échouer les fouilles sans te faire repérer.'+(S.mates.length?' Tes complices : <b>'+S.mates.map(esc).join(', ')+'</b>.':' Tu es le seul complice.'):'Retrouve les 4 clés pour libérer Casey.'}</p>`:''}</div>`;
-const list=()=>S.players.map(p=>`<div class="row"><span>${esc(p.name)}${p.id===S.me?' (toi)':''}${p.id===S.host?' ★':''}</span><span>${p.done?'✓':''}</span></div>`).join('');
 const act=(a,x)=>api({a,...x});
-function toggle(id){const k=sel.indexOf(id);k>=0?sel.splice(k,1):sel.length<S.size&&sel.push(id);render()}
+const ROLE={ami:['Ami(e)','Trouve toutes les clés avec le groupe, puis fais élire un(e) Ami(e) comme Champion(ne). Ne fais confiance à personne trop vite.'],
+ complice:['Complice du tueur','Fais échouer les fouilles ou fais perdre du temps, ou fais élire un complice comme Champion(ne). Bluffe : tu as intérêt à passer pour un(e) ami(e).'],
+ dq:['Drama Queen','Aide à trouver les clés, mais fais en sorte que tout se joue dans la zone de Drama Ultime (10 minutes ou moins), et fais-toi élire Champion(ne). Tu joues seul(e) contre tous.']};
+const hud=()=>`<div class="hud"><span class="${S.time<=10?'drama':''}">⏱ ${S.time} min${S.time<=10?' · Drama Ultime':''}</span><span>🗝️ ${S.keys}/${S.need}</span></div>`;
+const roleCard=()=>{const r=ROLE[S.r];return `<div class="card"><div class="row"><span class="t">Ton rôle</span><button onclick="showRole=!showRole;render()">${showRole?'Cacher':'Voir'}</button></div>${showRole?`<p class="big">${r[0]}</p><p>${r[1]}</p>${S.mates.length?`<p>Ton complice : <b>${S.mates.map(esc).join(', ')}</b>.</p>`:''}`:''}</div>`};
+const board=()=>`<div class="card"><span class="t">La cabane</span>${S.rooms.map((r,i)=>r?`<div class="row sm"><span>${r.n} · ${r.size} joueurs · ${r.min} min</span><span>${r.st==='key'?'🗝️':r.st==='fail'?'✗':r.ok?'':'—'}</span></div>`:'').join('')}</div>`;
+const extra=()=>(S.ev?`<p class="mut">${esc(S.ev)}</p>`:'')+(S.msg?`<div class="card"><span class="t">Message secret</span><p>${esc(S.msg)}</p></div>`:'');
+const wait=()=>`<div class="card sm">${S.players.map(p=>`<div class="row"><span class="${p.alive?'':'dead'}">${esc(p.name)}${p.id===S.me?' (toi)':''}</span><span>${p.done?'✓':''}</span></div>`).join('')}</div>`;
+function tg(id){const k=sel.indexOf(id);const need=selRoom!=null?S.rooms[selRoom].size:0;k>=0?sel.splice(k,1):sel.length<need&&sel.push(id);render()}
 function render(){
  let h='';
  if(!S){
-  h=`<h1>Murder Phone</h1><p class="sub">Casey est retenue dans la cabane. Rejoignez la partie, chacun sur son téléphone.</p>
+  h=`<h1>Murder Phone</h1><p class="sub">Casey est retenue dans la cabane. Chacun joue sur son téléphone.</p>
   <div class="card"><input id="nm" aria-label="Ton prénom" placeholder="Ton prénom" maxlength="16" value="${esc(name)}"><button class="pri" onclick="enter('create')">Créer une partie</button></div>
   <div class="card"><input id="cd" aria-label="Code de la partie" placeholder="Code à 4 lettres" maxlength="4" value="${esc(joinCode)}" style="text-transform:uppercase"><button class="pri" onclick="enter('join')">Rejoindre</button></div>`;
  }
  else if(S.phase==='lobby'){
-  h=`<h1>Salle d’attente</h1><p class="sub">Partage ce lien ou ce code aux autres joueurs.</p>
+  h=`<h1>Salle d’attente</h1><p class="sub">Partage ce lien ou ce code aux autres joueurs (4 à 10).</p>
   <div class="card"><div class="big code">${S.code}</div><button onclick="navigator.clipboard&&navigator.clipboard.writeText(location.origin+'/?c=${S.code}').then(()=>toast('Lien copié'))">Copier le lien</button></div>
-  <div class="card"><h2>${S.players.length} joueur${S.players.length>1?'s':''}</h2>${list()}</div>
-  ${S.me===S.host?`<button class="pri" ${S.players.length>=4?'':'disabled'} onclick="act('start')">Lancer la partie</button><p class="mut">Entre 4 et 10 joueurs.</p>`:'<p class="mut">L’hôte lancera la partie.</p>'}`;
- }
- else if(S.phase==='pick'){
-  const lead=S.leader===S.me;
-  h=`${hud()}<h2>Manche ${S.round} : ${S.room}</h2>${roleCard()}`+(lead?`<p>Tu es le meneur. Choisis ${S.size} personnes pour fouiller.</p><div class="grid">${S.players.map(p=>`<button class="${sel.includes(p.id)?'on':''}" aria-pressed="${sel.includes(p.id)}" onclick="toggle('${p.id}')">${esc(p.name)}</button>`).join('')}</div><button class="pri" ${sel.length===S.size?'':'disabled'} onclick="act('pick',{team:sel})">Proposer cette équipe</button>`:`<p>Le meneur <b>${nm(S.leader)}</b> choisit ${S.size} personnes…</p>`)+`<p class="mut">Refus consécutifs : ${S.rej}/3</p>`;
- }
- else if(S.phase==='vote'){
-  const done=S.players.find(p=>p.id===S.me).done;
-  h=`${hud()}<h2>Vote</h2>${roleCard()}<p>Équipe pour ${S.room} : <b>${S.team.map(nm).join(', ')}</b>.</p>`+(done?'<p class="mut">Vote enregistré. On attend les autres…</p>':`<div class="grid"><button class="pri" onclick="act('vote',{ok:true})">👍 Pour</button><button class="pri" onclick="act('vote',{ok:false})">👎 Contre</button></div>`)+`<div class="card">${list()}</div>`;
- }
- else if(S.phase==='mission'){
-  const inT=S.team.includes(S.me),done=S.players.find(p=>p.id===S.me).done;
-  h=`${hud()}<h2>Fouille de ${S.room}</h2>${roleCard()}<p>Équipe : <b>${S.team.map(nm).join(', ')}</b>.</p>`+(inT&&!done?`<div class="card"><p>${S.t?'Tu peux saboter, ou réussir pour ne pas te trahir.':'Un survivant ne peut que réussir la fouille.'}</p></div><button class="pri" onclick="act('mission',{ok:true})">Faire réussir</button><button class="pri" style="background:transparent;color:var(--acc)" ${S.t?'':'disabled'} onclick="act('mission',{ok:false})">Saboter</button>`:`<p class="mut">${inT?'Choix envoyé. ':''}Le téléphone attend les décisions secrètes…</p>`)+`<div class="card">${S.players.filter(p=>S.team.includes(p.id)).map(p=>`<div class="row"><span>${esc(p.name)}</span><span>${p.done?'✓':'…'}</span></div>`).join('')}</div>`;
- }
- else if(S.phase==='res'){
-  h=`${hud()}<div class="card"><h2>${esc(S.res.t)}</h2><p>${esc(S.res.b)}</p></div>`+(S.lastVotes?`<div class="card"><span class="t">Votes</span>${S.players.map(p=>`<div class="row"><span>${esc(p.name)}</span><span>${S.lastVotes[p.id]?'👍':'👎'}</span></div>`).join('')}</div>`:'')+`<p class="mut">Prochain meneur : ${nm(S.leader)}</p><button class="pri" onclick="act('next')">Continuer</button>`;
+  <div class="card"><h2>${S.players.length} joueur${S.players.length>1?'s':''}</h2>${S.players.map(p=>`<div>${esc(p.name)}${p.id===S.me?' (toi)':''}${p.id===S.host?' ★':''}</div>`).join('')}</div>
+  ${S.me===S.host?`<button class="pri" ${S.players.length>=4?'':'disabled'} onclick="act('start')">Lancer la partie</button>`:'<p class="mut">L’hôte lancera la partie.</p>'}`;
  }
  else if(S.phase==='end'){
-  const w=S.keys>=4;
-  h=`<h1>${w?'Casey est libre':'Casey est perdue'}</h1><p class="sub">${w?'Les survivants gagnent.':'Le tueur a gagné son jeu macabre.'}</p><div class="card"><h2>Les rôles</h2>${S.players.map(p=>`<div class="row"><span>${esc(p.name)}</span><b style="color:${p.role?'var(--acc)':'var(--ok)'}">${p.role?'Complice':'Survivant'}</b></div>`).join('')}</div>${S.me===S.host?'<button class="pri" onclick="act(\'again\')">Rejouer avec les mêmes joueurs</button>':''}`;
+  const w=S.win,t={amis:'Casey est sauvée',complices:'Casey est perdue',dq:'La Drama Queen l’emporte'}[w];
+  const L={ami:'Ami(e)',complice:'Complice',dq:'Drama Queen'};
+  h=`<h1>${t}</h1><p class="sub">${esc(S.why)}</p><div class="card"><h2>Les rôles</h2>${S.players.map(p=>`<div class="row"><span class="${p.alive?'':'dead'}">${esc(p.name)}</span><b style="color:${p.role==='ami'?'var(--ok)':'var(--acc)'}">${L[p.role]}</b></div>`).join('')}</div>${S.me===S.host?'<button class="pri" onclick="act(\'again\')">Rejouer avec les mêmes joueurs</button>':''}`;
+ }
+ else{
+  h=hud()+roleCard()+extra();
+  const dead=S.dead;if(dead)h+='<p class="mut">Tu es éliminé(e) : tu ne parles plus et tu ne révèles pas ton rôle.</p>';
+  const lead=S.leader===S.me&&!dead;
+  if(S.phase==='pick'){
+   h+=`<h2>Meneur : ${nm(S.leader)}</h2>`+board();
+   if(lead){
+    h+=`<p>Choisis une pièce, puis l’équipe (toi inclus si tu veux).</p><div class="one">${S.rooms.map((r,i)=>r?`<button class="${selRoom===i?'on':''}" ${r.ok?'':'disabled'} onclick="selRoom=${i};sel=[];render()">${r.n} · ${r.size} joueurs · ${r.min} min</button>`:'').join('')}</div>`;
+    if(selRoom!=null){const n=S.rooms[selRoom].size;h+=`<p>Équipe : ${sel.length}/${n}</p><div class="grid">${S.players.filter(p=>p.alive).map(p=>`<button class="${sel.includes(p.id)?'on':''}" ${p.id===S.blocked?'disabled':''} onclick="tg('${p.id}')">${esc(p.name)}</button>`).join('')}</div>${S.blocked?`<p class="mut sm">${nm(S.blocked)} vient de fouiller : pas cette fois.</p>`:''}<button class="pri" ${sel.length===n?'':'disabled'} onclick="act('pick',{room:selRoom,team:sel})">Proposer cette équipe</button>`}
+   }else h+=`<p class="mut">Le meneur choisit une pièce et une équipe…</p>`;
+  }
+  else if(S.phase==='vote'){
+   h+=`<h2>Vote</h2><p><b>${S.rooms[S.room].n}</b> (${S.rooms[S.room].min} min) avec <b>${S.team.map(nm).join(', ')}</b>.</p>`+(dead?'':S.players.find(p=>p.id===S.me).done?'<p class="mut">Vote enregistré…</p>':`<div class="grid"><button class="pri" onclick="act('vote',{ok:true})">👍 Pour</button><button class="pri" onclick="act('vote',{ok:false})">👎 Contre</button></div>`)+`<p class="mut sm">Majorité requise : une égalité refuse l’équipe.</p>`+wait();
+  }
+  else if(S.phase==='mission'){
+   const inT=S.team.includes(S.me),done=S.players.find(p=>p.id===S.me).done;
+   h+=`<h2>Fouille : ${S.rooms[S.room].n}</h2><p>Équipe : <b>${S.team.map(nm).join(', ')}</b>.</p>`;
+   h+=inT&&!done?`<div class="card sm">Choisis en secret ton code de fouille.</div><div class="one"><button onclick="act('mission',{c:'S'})"><b>Succès</b> : trouver une clé</button><button onclick="act('mission',{c:'D'})"><b>Délai</b> : trouver une clé mais perdre 5 minutes de plus</button><button onclick="act('mission',{c:'E'})"><b>Échec</b> : aucune clé ne sera trouvée</button></div>`:`<p class="mut">${inT?'Code envoyé. ':''}Le téléphone attend les codes secrets…</p>`;
+   h+=wait();
+  }
+  else if(S.phase==='res'){
+   h+=`<div class="card"><h2>${esc(S.res.t)}</h2><p>${esc(S.res.b)}</p></div>`+(S.lastVotes?`<div class="card sm"><span class="t">Votes</span>${S.players.filter(p=>p.id in S.lastVotes).map(p=>`<div class="row"><span>${esc(p.name)}</span><span>${S.lastVotes[p.id]?'👍':'👎'}</span></div>`).join('')}</div>`:'')+board()+`<button class="pri" onclick="act('next')">Continuer</button>`;
+  }
+  else if(S.phase==='elim'){
+   h+=`<h2>Vote d’élimination</h2><p>Le tueur exige un sacrifice. Qui éliminer ? Les voix sont secrètes.</p>`+(dead?'':S.players.find(p=>p.id===S.me).done?'<p class="mut">Vote enregistré…</p>':`<div class="grid">${S.players.filter(p=>p.alive&&p.id!==S.me).map(p=>`<button onclick="act('elim',{t:'${p.id}'})">${esc(p.name)}</button>`).join('')}</div>`)+wait();
+  }
+  else if(S.phase==='final'){
+   h+=`<h2>L’épreuve finale</h2><p>Toutes les clés sont là. Qui sera le Champion ou la Championne, seul(e) face à Casey ? Tu peux voter pour toi.</p>${S.note?`<p class="drama">${esc(S.note)}</p>`:''}`+(dead?'':S.players.find(p=>p.id===S.me).done?'<p class="mut">Vote enregistré…</p>':`<div class="grid">${S.players.filter(p=>p.alive).map(p=>`<button onclick="act('final',{t:'${p.id}'})">${esc(p.name)}${p.id===S.me?' (moi)':''}</button>`).join('')}</div>`)+wait();
+  }
  }
  $a.innerHTML=h;
 }
